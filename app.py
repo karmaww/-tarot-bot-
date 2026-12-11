@@ -1,7 +1,7 @@
 import os
 import random
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes, CallbackQueryHandler
+from telegram.ext import Updater, CommandHandler, CallbackContext, CallbackQueryHandler
 
 TOKEN = os.environ.get("TELEGRAM_TOKEN")
 paid_users = set()
@@ -21,35 +21,40 @@ cards = {
     "Мир": "Завершение цикла, гармония и достижение цели."
 }
 
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Привет 🔮 Я — Таро-Шёпот.\nНапиши /card, чтобы вытянуть карту.\nНапиши /buy для доступа к безлимиту.")
+def start(update: Update, context: CallbackContext):
+    update.message.reply_text("Привет 🔮 Я — Таро-Шёпот.\nНапиши /card, чтобы вытянуть карту.\nНапиши /buy для доступа к безлимиту.")
 
-async def card(update: Update, context: ContextTypes.DEFAULT_TYPE):
+def card(update: Update, context: CallbackContext):
     user_id = update.effective_user.id
     name = random.choice(list(cards.keys()))
     meaning = cards[name]
     
     if user_id not in paid_users:
-        await update.message.reply_text(f"🎴 Твоя карта: **{name}**\n\n{meaning}\n\n💎 Хочешь безлимит? Нажми /buy.", parse_mode='Markdown')
+        update.message.reply_text(f"🎴 Твоя карта: **{name}**\n\n{meaning}\n\n💎 Хочешь безлимит? Нажми /buy.", parse_mode='Markdown')
     else:
-        await update.message.reply_text(f"🎴 Твоя карта: **{name}**\n\n{meaning}\n\n✨ Спасибо за подписку!", parse_mode='Markdown')
+        update.message.reply_text(f"🎴 Твоя карта: **{name}**\n\n{meaning}\n\n✨ Спасибо за подписку!", parse_mode='Markdown')
 
-async def buy(update: Update, context: ContextTypes.DEFAULT_TYPE):
+def buy(update: Update, context: CallbackContext):
     keyboard = [[InlineKeyboardButton("Купить безлимит (100 ⭐️)", callback_data="buy_premium")]]
-    await update.message.reply_text("💎 Безлимитный доступ:", reply_markup=InlineKeyboardMarkup(keyboard))
+    update.message.reply_text("💎 Безлимитный доступ:", reply_markup=InlineKeyboardMarkup(keyboard))
 
-async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+def button_handler(update: Update, context: CallbackContext):
     query = update.callback_query
-    await query.answer()
+    query.answer()
     if query.data == "buy_premium":
         paid_users.add(query.from_user.id)
-        await query.edit_message_text("✅ Успешно! Пиши /card.")
+        query.edit_message_text("✅ Успешно! Пиши /card.")
 
 if __name__ == '__main__':
-    app = ApplicationBuilder().token(TOKEN).build()
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("card", card))
-    app.add_handler(CommandHandler("buy", buy))
-    app.add_handler(CallbackQueryHandler(button_handler))
+    # Вот этот старый способ запуска работает всегда
+    updater = Updater(TOKEN, use_context=True)
+    dp = updater.dispatcher
+    
+    dp.add_handler(CommandHandler("start", start))
+    dp.add_handler(CommandHandler("card", card))
+    dp.add_handler(CommandHandler("buy", buy))
+    dp.add_handler(CallbackQueryHandler(button_handler))
+    
     print("Бот запущен...")
-    app.run_polling()
+    updater.start_polling()
+    updater.idle()
