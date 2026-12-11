@@ -2,6 +2,8 @@ import os
 import requests
 import time
 import random
+from flask import Flask
+import threading
 
 TOKEN = os.environ.get("TELEGRAM_TOKEN")
 BASE_URL = f"https://api.telegram.org/bot{TOKEN}/"
@@ -9,17 +11,26 @@ BASE_URL = f"https://api.telegram.org/bot{TOKEN}/"
 cards = {
     "Шут": "Новые начинания, спонтанность и вера в лучшее.",
     "Маг": "У тебя есть все инструменты для решения вопроса.",
-    "Жрица": "Прислушайся к интуиции. Ответ уже внутри тебя.",
+    "Жрица": "Прислушайся к интуиции.",
     "Императрица": "Время заботы, изобилия и творчества.",
     "Император": "Пора взять ситуацию под контроль.",
-    "Влюбленные": "Важный выбор, связанный с чувствами.",
-    "Колесница": "Двигайся вперед, преодолевая препятствия.",
+    "Влюбленные": "Важный выбор.",
+    "Колесница": "Двигайся вперед.",
     "Отшельник": "Время побыть в тишине.",
-    "Звезда": "Надежда, вдохновение и светлая полоса.",
+    "Звезда": "Надежда и вдохновение.",
     "Луна": "Тайны и скрытые страхи.",
-    "Солнце": "Успех, радость и ясность.",
-    "Мир": "Завершение цикла, гармония."
+    "Солнце": "Успех и радость.",
+    "Мир": "Гармония и завершение."
 }
+
+# --- ОБМАНКА ДЛЯ RENDER (создаем пустой сайт) ---
+web_app = Flask(__name__)
+@web_app.route('/')
+def home():
+    return "Bot is running!"
+def run_web():
+    web_app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 8080)))
+# ------------------------------------------------
 
 def get_updates(offset=None):
     try:
@@ -29,6 +40,9 @@ def get_updates(offset=None):
 
 def send_message(chat_id, text):
     requests.post(BASE_URL + "sendMessage", json={"chat_id": chat_id, "text": text})
+
+# Запускаем сайт в фоне
+threading.Thread(target=run_web).start()
 
 print("Бот запущен...")
 last_id = None
